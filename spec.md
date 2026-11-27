@@ -1,42 +1,27 @@
-# 배포 스펙 — 11_01 (s03)
+# 배포 스펙 (예시 답) — 11_03
 
 ## 1. 목적 (한 문장)
 
-10_09 상품 리뷰 앱을 GitHub 저장소에 올리고 EC2(Ubuntu) 한 대가 `git pull`로 받아 컨테이너로 띄워, 내 PC가 꺼져도 인터넷에서 상품을 조회하고 코드를 고치면 `git pull` 한 번으로 반영되게 한다.
+두 서버의 앱 컨테이너가 하나의 MySQL(RDS)을 함께 써서, 어느 서버가 답해도 같은 리뷰가 보이게 한다.
 
-## 2. 범위 밖 (이번에 하지 않는 것)
+## 2. 범위 밖
 
-- 서버 두 대·로드밸런서 (11_02)
-- 화면(React), 문지기(Traefik) (11_02)
-- MySQL·RDS — 오늘은 H2 그대로 (11_03)
-- HTTPS, 도메인 (11_04)
-- 이미지 저장소(GHCR), push하면 저절로 배포 (12장 엑스트라 12_03)
+- MySQL을 컨테이너로 서버에 띄우기 — DB는 RDS가 맡는다 (서버를 지워도 데이터가 남게)
+- 비밀값 관리 서비스(Secrets Manager) — 개념만
 
-## 3. 만들 파일
+## 3. 바꿀 파일
 
-| 파일 | 하는 일 |
+| 파일 | 바꿀 것 |
 |---|---|
-| `Dockerfile` | 1단계 JDK로 JAR를 만들고, 2단계 Java 17 실행 환경에 JAR만 담는다(멀티 스테이지) |
-| `compose.yaml` | 앱 컨테이너 하나를 띄우는 설정 (`app.env`를 읽고, 8080을 열고, 죽으면 다시 띄운다) |
-
-`app.env.example`·`.gitignore`·`.dockerignore`·`setup-docker.sh`는 강사가 준다(`backend-final/`). 서버에서는 `cp app.env.example app.env`.
+| `compose.yaml` | **바꾸지 않는다** — 11_02 그대로 |
+| 서버의 `~/review/app.env` | DB 주소·계정 다섯 줄 (서버에서만 고친다, 내 PC·git에는 넣지 않는다) |
 
 ## 4. 수용 기준
 
 | AC | Given (상황) | When (명령) | Then (보이는 것) |
 |---|---|---|---|
-| AC1 | 서버에서 `git clone` → `cp app.env.example app.env` | `docker compose up -d --build` | 끝에 `Started`, 종료 코드 0 |
-| AC2 | AC1 뒤 | `curl localhost:8080/product?number=2` | `{"number":2,"name":"펜","price":1500,"stock":5}` |
-| AC3 | 앱이 떠 있다 | `docker compose exec app whoami` | `root`가 아니다 |
-| AC4 | 앱이 떠 있다 | `docker compose exec app ls /app` | `app.jar`만 있다 (`app.env`·소스가 없다) |
-| AC5 | 앱이 떠 있다 | 서버에서 자바 프로세스를 `kill -9` | 15초 안에 다시 응답, `RestartCount=1` |
-| AC6 | 앱이 떠 있다 | EC2 콘솔에서 재부팅 | 아무 명령 없이 다시 응답 |
-| AC7 | 내 PC에서 코드를 고쳐 push | 서버에서 `git pull && docker compose up -d --build` | 고친 값이 응답에 보인다. `git status`에 `app.env`가 안 보인다 |
-
-## 5. 만들 순서
-
-1. `Dockerfile` (AC3, AC4) 2. `compose.yaml` (AC1, AC2, AC5, AC6) 3. AC7은 파일 없이 확인
-
-## 6. 이 스펙으로 확인하는 법
-
-- AC 표의 명령을 위에서부터 서버에서 친다. 모두 "보이는 것"과 같으면 끝
+| AC1 | app.env에 RDS 값 | `docker compose up -d` 후 `curl localhost/actuator/health` | `{"status":"UP",…}` |
+| AC2 | server-a·b 모두 RDS | ALB로 리뷰 하나 쓰고 `rating`을 6번 | 어느 서버가 답해도 `{"count":1,…}` |
+| AC3 | AC2 뒤 | `docker compose restart app` | 상품 8개·리뷰 1개 그대로 |
+| AC4 | 비밀번호 | `grep -r PASSWORD compose.yaml Dockerfile` | 아무것도 안 나온다 |
+| AC5 | DB가 멈춘다(수업에서는 측정값으로) | `/actuator/health/liveness` | 바로 200 — 대상 그룹 상태 검사는 이 경로로 |
