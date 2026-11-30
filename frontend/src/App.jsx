@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 
-// 11_02: 화면과 API가 같은 주소라서 '/product/...'처럼 주소 없이 부른다 (CORS 불필요)
+// 11_04: 화면은 S3·CloudFront, API는 서버(https://내이름.duckdns.org) — 주소가 다르다.
+//   API 주소는 빌드할 때 frontend/.env.production의 VITE_API_URL이 들어간다 (비밀값 아님, 브라우저에서 보임)
+//   값이 없으면 '' → 같은 주소로 부른다 (개발 서버, 11_02 Traefik 방식)
+const API = import.meta.env.VITE_API_URL ?? ''
+
 // 쇼핑몰 화면: 목록(#/) ↔ 상세(#/product/번호). 라이브러리 없이 주소의 # 뒤만 보고 바꾼다
 
 const ICONS = { 형광펜: '🖍️', 볼펜: '🖊️', 펜: '✒️', 공책: '📓', 연필: '✏️', 필통: '👝' }
@@ -8,7 +12,7 @@ const COLORS = ['#ffe8d6', '#e3f2fd', '#e8f5e9', '#fff3e0', '#f3e5f5', '#e0f7fa'
 
 const icon = (name) => ICONS[name] ?? '🛍️'
 const won = (n) => `${n.toLocaleString('ko-KR')}원`
-const getJson = async (url) => (await fetch(url)).json()
+const getJson = async (path) => (await fetch(`${API}${path}`)).json()
 
 function Stars({ value, size = 16 }) {
   const full = Math.round(value)
@@ -92,7 +96,7 @@ function ProductDetail({ number }) {
   const [msg, setMsg] = useState(null)
 
   async function load() {
-    const res = await fetch(`/product?number=${number}`)
+    const res = await fetch(`${API}/product?number=${number}`)
     setProduct(res.ok ? await res.json() : false)
     setRating(await getJson(`/product/${number}/rating`))
     setReviews((await getJson(`/product/${number}/reviews?size=50&sort=id,desc`)).content)
@@ -104,7 +108,7 @@ function ProductDetail({ number }) {
     e.preventDefault()
     const form = e.target
     const f = new FormData(form)
-    const res = await fetch(`/product/${number}/reviews`, {
+    const res = await fetch(`${API}/product/${number}/reviews`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ author: f.get('author'), rating: star, content: f.get('content') }),
@@ -188,7 +192,7 @@ export default function App() {
 
   // 어느 서버(server-a / server-2)가 답했는지 — 로드밸런서 확인용 (/actuator/info)
   useEffect(() => {
-    getJson('/actuator/info').then((i) => setServer(i.app?.server)).catch(() => setServer('?'))
+    getJson('/actuator/info').then((i) => setServer(i.app?.server ?? '?')).catch(() => setServer('?'))
   }, [number, keyword])
 
   function search(e) {
