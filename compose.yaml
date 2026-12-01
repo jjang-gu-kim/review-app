@@ -1,4 +1,4 @@
-# 11_04: 화면(React)은 S3·CloudFront로 옮겼다 → 서버에는 API만 남는다
+# 12_01: 화면(React)은 Netlify가, DB는 Supabase가 맡는다 → 서버에는 API만 남는다
 #   /product…, /actuator… → app (Spring, 8080). 그 밖의 주소는 404
 #   (11_02: 문지기(Traefik) 하나가 80번으로 받아서 주소 앞부분을 보고 나눠 준다)
 services:

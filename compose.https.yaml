@@ -1,5 +1,5 @@
 # 11_02 HTTPS — server-a에만. compose.yaml 위에 겹쳐 쓴다.
-# 11_04: 화면(web)은 S3·CloudFront로 옮겼다 → 여기서도 web을 뺐다. https://내이름.duckdns.org 는 API만 답한다
+# 12_01: 화면은 Netlify에 있다. https://내이름.duckdns.org 는 API만 답한다 (화면이 이 주소로 API를 직접 부른다, CORS는 app.env)
 #   server-a의 .env(git 밖)에 COMPOSE_FILE=compose.yaml:compose.https.yaml 과 DOMAIN=내이름.duckdns.org
 #   → 그냥 `docker compose up -d`가 두 파일을 합친다. server-b에는 .env가 없으니 compose.yaml만.
 # 인증서: Traefik이 Let's Encrypt에서 자동으로 받는다(TLS-ALPN 방식 — 443만 열려 있으면 된다).

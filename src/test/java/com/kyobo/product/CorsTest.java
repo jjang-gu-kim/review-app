@@ -18,11 +18,11 @@ import com.kyobo.product.ProductDtos.ProductResponse;
 
 // 11_04: 허용한 화면 주소만 응답을 읽을 수 있다 (APP_CORS_ALLOWED_ORIGINS)
 @WebMvcTest(controllers = { ProductController.class, ReviewController.class },
-		properties = "app.cors.allowed-origins=https://d111.cloudfront.net/") // 일부러 끝에 / — Spring이 떼고 비교한다
+		properties = "app.cors.allowed-origins=https://my-review.netlify.app/") // 일부러 끝에 / — Spring이 떼고 비교한다
 @Import(WebConfig.class)
 class CorsTest {
 
-	static final String ALLOWED = "https://d111.cloudfront.net";
+	static final String ALLOWED = "https://my-review.netlify.app";
 
 	@Autowired
 	MockMvc mvc;
@@ -59,7 +59,7 @@ class CorsTest {
 
 	@Test
 	void http로_적은_주소는_https_화면과_다른_출처() throws Exception {
-		mvc.perform(get("/product").param("number", "2").header("Origin", "http://d111.cloudfront.net"))
+		mvc.perform(get("/product").param("number", "2").header("Origin", "http://my-review.netlify.app"))
 				.andExpect(status().isForbidden());
 	}
 
