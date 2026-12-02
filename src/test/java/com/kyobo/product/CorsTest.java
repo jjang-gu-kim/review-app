@@ -18,11 +18,14 @@ import com.kyobo.product.ProductDtos.ProductResponse;
 
 // 11_04: 허용한 화면 주소만 응답을 읽을 수 있다 (APP_CORS_ALLOWED_ORIGINS)
 @WebMvcTest(controllers = { ProductController.class, ReviewController.class },
-		properties = "app.cors.allowed-origins=https://my-review.netlify.app/") // 일부러 끝에 / — Spring이 떼고 비교한다
+		// 12_02: 진짜 주소(끝에 / 일부러) + PR 미리 보기 주소(번호 자리만 *)
+		properties = "app.cors.allowed-origins=https://my-review.netlify.app/,https://deploy-preview-*--my-review.netlify.app")
 @Import(WebConfig.class)
 class CorsTest {
 
 	static final String ALLOWED = "https://my-review.netlify.app";
+	static final String PREVIEW = "https://deploy-preview-12--my-review.netlify.app";
+	static final String OTHER_SITE_PREVIEW = "https://deploy-preview-12--other-site.netlify.app";
 
 	@Autowired
 	MockMvc mvc;
@@ -81,6 +84,30 @@ class CorsTest {
 				.andExpect(status().isOk())
 				.andExpect(header().string("Access-Control-Allow-Origin", ALLOWED))
 				.andExpect(header().string("Access-Control-Allow-Methods", "GET,POST"));
+	}
+
+	@Test
+	void PR_미리_보기_주소도_허용한다() throws Exception {
+		given(productService.getProduct(anyLong())).willReturn(new ProductResponse(2L, "펜", 1500, 5));
+
+		mvc.perform(get("/product").param("number", "2").header("Origin", PREVIEW))
+				.andExpect(status().isOk())
+				.andExpect(header().string("Access-Control-Allow-Origin", PREVIEW));
+	}
+
+	@Test
+	void 남의_사이트의_미리_보기_주소는_403() throws Exception {
+		mvc.perform(get("/product").param("number", "2").header("Origin", OTHER_SITE_PREVIEW))
+				.andExpect(status().isForbidden());
+	}
+
+	@Test
+	void 서버_표시용_actuator_info도_미리_보기_주소를_허용한다() throws Exception {
+		mvc.perform(options("/actuator/info")
+				.header("Origin", PREVIEW)
+				.header("Access-Control-Request-Method", "GET"))
+				.andExpect(status().isOk())
+				.andExpect(header().string("Access-Control-Allow-Origin", PREVIEW));
 	}
 
 	@Test
