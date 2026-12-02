@@ -17,12 +17,15 @@ public class WebConfig implements WebMvcConfigurer {
 
 	@Override
 	public void addCorsMappings(CorsRegistry registry) {
+		// 12_02: allowedOrigins → allowedOriginPatterns — 주소에 * 를 쓸 수 있다.
+		// PR 미리 보기 주소(deploy-preview-번호--내사이트.netlify.app)는 번호가 매번 달라서 번호 자리만 * 로 받는다.
+		// https://*.netlify.app 처럼 쓰면 Netlify의 모든 사이트가 허용되니 사이트 이름은 반드시 고정한다.
 		registry.addMapping("/product/**")
-				.allowedOrigins(allowedOrigins)
+				.allowedOriginPatterns(allowedOrigins)
 				.allowedMethods("GET", "POST");
-		// 화면 아래 "응답한 서버" 표시용 — 읽기만
+		// 화면 아래 "응답한 서버" 표시용 — 읽기만 (미리 보기 화면에서도 보이게 같은 패턴을 쓴다)
 		registry.addMapping("/actuator/info")
-				.allowedOrigins(allowedOrigins)
+				.allowedOriginPatterns(allowedOrigins)
 				.allowedMethods("GET");
 	}
 }
