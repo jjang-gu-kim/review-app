@@ -50,7 +50,7 @@ class ProductQueryTest {
 	// 1단계
 	@Test
 	void 주제_키워드() {
-		assertThat(products.findByName("펜")).hasSize(4);
+		assertThat(products.findByName("펜")).hasSize(3);
 		assertThat(products.existsByName("지우개")).isFalse();
 		assertThat(products.countByName("펜")).isEqualTo(3);
 		assertThat(products.findFirstByNameOrderByPriceAsc("펜")).get()
