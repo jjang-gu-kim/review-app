@@ -1,0 +1,8 @@
+# 12_02: Netlify가 이 저장소를 받아 화면을 빌드하는 방법. 화면은 frontend/ 안에 있다
+[build]
+  base = "frontend"          # 여기로 들어가서
+  command = "npm run build"  # 이 명령을 돌리고 (npm ci는 Netlify가 먼저 한다)
+  publish = "dist"           # 이 폴더(frontend/dist)를 내보낸다
+
+[build.environment]
+  NODE_VERSION = "22"
